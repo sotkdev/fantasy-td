@@ -1601,11 +1601,11 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       payoff: 'VICTORY! Azaroth’s Sunstone Core implodes into silent stardust! The Ashspire Host reclaims its molten throne, free of the Sunstone’s madness forever!' },
   ];
 
-  // Generate 10-15 well-paced, diverse rounds per scenario!
+  // Generate 10-15 action-packed, high-density rounds per scenario!
   function generateWaves(sc) {
     const waves = [];
     const stageIdx = sc.stageNum; // 1..10 within each standalone campaign!
-    const hpBase = 0.92 + (stageIdx - 1) * 0.16;
+    const hpBase = 0.88 + (stageIdx - 1) * 0.14;
     const totalPaths = getLayoutForScenario(sc).paths.length;
     const numPaths = sc.stageNum <= 2 ? Math.min(2, totalPaths) : totalPaths;
     const pool = sc.enemyPool;
@@ -1615,53 +1615,66 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       const isLast = (w === sc.waves - 1);
       const isTwist = (w === Math.floor(sc.waves * 0.45));
       const progress = w / Math.max(1, sc.waves - 1);
-      const wScale = hpBase * (1 + w * 0.115);
+      const wScale = hpBase * (1 + w * 0.105);
 
       // Unlock deeper enemies in the pool progressively across the 10-15 rounds
       const maxPoolIdx = Math.min(pool.length, Math.max(2, Math.ceil((w + 2) / sc.waves * pool.length) + 1));
       const mainType = pool[w % maxPoolIdx];
       const isHeavyMain = ENEMIES[mainType].hp >= 220;
       const baseCount = isHeavyMain
-        ? Math.max(2, Math.floor(2 + w * 0.45))
-        : Math.max(5, Math.floor(5 + w * 1.45));
+        ? Math.max(4, Math.floor(4 + w * 0.85))
+        : Math.max(10, Math.floor(10 + w * 2.2));
 
+      // 1. Primary marching column
       groups.push({
         type: mainType,
         count: baseCount,
-        interval: isHeavyMain ? 2.1 : Math.max(0.42, 0.98 - progress * 0.42),
+        interval: isHeavyMain ? 1.45 : Math.max(0.28, 0.68 - progress * 0.30),
         hpMult: wScale,
         pathIndex: w % numPaths,
         delay: 0
       });
 
-      // Second tactical squad from Round 2 onward
-      if (w >= 1) {
-        const secType = pool[(w + 1) % maxPoolIdx];
-        const isHeavySec = ENEMIES[secType].hp >= 220;
-        const secCount = isHeavySec
-          ? Math.max(1, Math.floor(1 + w * 0.32))
-          : Math.max(3, Math.floor(baseCount * 0.55));
+      // 2. Flanking / Support squad right from Round 1!
+      const secType = pool[(w + 1) % maxPoolIdx];
+      const isHeavySec = ENEMIES[secType].hp >= 220;
+      const secCount = isHeavySec
+        ? Math.max(2, Math.floor(2 + w * 0.55))
+        : Math.max(5, Math.floor(5 + w * 1.35));
+      groups.push({
+        type: secType,
+        count: secCount,
+        interval: isHeavySec ? 1.65 : Math.max(0.34, 0.65 - progress * 0.22),
+        hpMult: wScale * 1.02,
+        pathIndex: (w + 1) % numPaths,
+        delay: 1.4
+      });
+
+      // 3. Mid-wave surge squad from Round 3 onward
+      if (w >= 2 && pool.length >= 3) {
+        const surgeType = pool[(w + 2) % maxPoolIdx];
+        const isHeavySrg = ENEMIES[surgeType].hp >= 220;
         groups.push({
-          type: secType,
-          count: secCount,
-          interval: isHeavySec ? 2.3 : 0.82,
+          type: surgeType,
+          count: isHeavySrg ? Math.max(2, Math.floor(1 + w * 0.45)) : Math.max(6, Math.floor(6 + w * 0.95)),
+          interval: isHeavySrg ? 1.75 : 0.52,
           hpMult: wScale * 1.04,
-          pathIndex: (w + 1) % numPaths,
-          delay: 2.0
+          pathIndex: (w + 2) % numPaths,
+          delay: 3.0
         });
       }
 
-      // Third elite flank squad from Round 6 onward for rich tactical waves!
+      // 4. Elite rear-guard push from Round 6 onward
       if (w >= 5 && pool.length >= 4) {
         const eliteType = pool[Math.min(pool.length - 1, Math.floor(pool.length * 0.65) + (w % 2))];
         const isHeavyEl = ENEMIES[eliteType].hp >= 220;
         groups.push({
           type: eliteType,
-          count: isHeavyEl ? Math.max(1, Math.floor((w - 3) * 0.35)) : Math.max(3, Math.floor(3 + w * 0.35)),
-          interval: isHeavyEl ? 2.5 : 0.95,
+          count: isHeavyEl ? Math.max(2, Math.floor(1 + (w - 3) * 0.55)) : Math.max(6, Math.floor(6 + w * 0.75)),
+          interval: isHeavyEl ? 1.85 : 0.62,
           hpMult: wScale * 1.08,
           pathIndex: w % numPaths,
-          delay: 4.0
+          delay: 4.8
         });
       }
 
@@ -1673,15 +1686,15 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
           interval: 1,
           hpMult: 1,
           pathIndex: 0,
-          delay: 2.8
+          delay: 2.5
         });
         groups.push({
           type: pool[0],
-          count: 8,
-          interval: 1.4,
-          hpMult: wScale * 0.95,
+          count: 16,
+          interval: 0.75,
+          hpMult: wScale * 0.92,
           pathIndex: numPaths > 1 ? 1 : 0,
-          delay: 4.2
+          delay: 3.6
         });
       }
 
@@ -1767,7 +1780,7 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
   };
 
   // =========================================================================
-  // 6. EXACT PAINTED STAGE & REAL SPRITE CANVAS RENDERER
+  // 6. EXACT PAINTED STAGE & ANIMATED REAL-SPRITE CANVAS RENDERER
   // =========================================================================
   const INK = '#23160e';
 
@@ -1815,6 +1828,13 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     return best;
   }
 
+  // Elastic spring ease for juicy cartoon pop-in animations
+  function elasticPop(p) {
+    if (p <= 0) return 0.15;
+    if (p >= 1) return 1;
+    return 1 + Math.pow(2, -9 * p) * Math.sin((p - 0.08) * 18) * 0.45;
+  }
+
   // Draw the EXACT hand-painted stage artwork + subtle live atmospheric effects!
   function drawPaintedStage(ctx, battle, t) {
     const fId = battle.faction.id;
@@ -1830,40 +1850,38 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     // Subtle animated atmospheric particles matching each painted world
     ctx.save();
     if (fId === 'elves') {
-      for (let i = 0; i < 16; i++) {
-        const fx = (i * 79 + t * 14) % 940;
-        const fy = 40 + ((i * 61 + Math.sin(t * 2 + i) * 22 + 460) % 460);
+      for (let i = 0; i < 18; i++) {
+        const fx = (i * 79 + t * 16) % 940;
+        const fy = 40 + ((i * 61 + Math.sin(t * 2.2 + i) * 24 + 460) % 460);
         ctx.fillStyle = `rgba(254, 240, 138, ${0.35 + 0.45 * Math.sin(t * 4.5 + i)})`;
-        ctx.beginPath(); ctx.arc(fx, fy, 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, Math.PI * 2); ctx.fill();
       }
     } else if (fId === 'demons') {
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 20; i++) {
         const ex = (i * 67 + Math.sin(t * 2.2 + i) * 16) % 940;
-        const ey = 540 - ((i * 53 + t * 34) % 520);
-        ctx.fillStyle = `rgba(251, 146, 60, ${0.4 + 0.45 * Math.sin(t * 6 + i)})`;
-        ctx.beginPath(); ctx.arc(ex, ey, 2.2, 0, Math.PI * 2); ctx.fill();
+        const ey = 540 - ((i * 53 + t * 38) % 520);
+        ctx.fillStyle = `rgba(251, 146, 60, ${0.42 + 0.45 * Math.sin(t * 6 + i)})`;
+        ctx.beginPath(); ctx.arc(ex, ey, 2.3, 0, Math.PI * 2); ctx.fill();
       }
     } else if (fId === 'humans') {
-      // Subtle sparkling water glints along the river
-      for (let i = 0; i < 8; i++) {
-        const p = (i / 8 + t * 0.04) % 1;
+      for (let i = 0; i < 9; i++) {
+        const p = (i / 9 + t * 0.045) % 1;
         const wx = 720 - p * 520;
         const wy = 40 + p * 460;
-        ctx.fillStyle = `rgba(255, 255, 255, ${0.28 + 0.28 * Math.sin(t * 5 + i * 2)})`;
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.30 + 0.28 * Math.sin(t * 5 + i * 2)})`;
         ctx.beginPath(); ctx.ellipse(wx, wy, 8, 2.2, 0.55, 0, Math.PI * 2); ctx.fill();
       }
     } else if (fId === 'orcs') {
-      // Subtle drifting canyon dust & camp smoke
-      for (let i = 0; i < 10; i++) {
-        const dx = (i * 107 + t * 22) % 960;
+      for (let i = 0; i < 12; i++) {
+        const dx = (i * 107 + t * 24) % 960;
         const dy = 70 + ((i * 83) % 420);
-        ctx.fillStyle = `rgba(245, 222, 179, ${0.15 + 0.12 * Math.sin(t * 3 + i)})`;
-        ctx.beginPath(); ctx.arc(dx, dy, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(245, 222, 179, ${0.18 + 0.14 * Math.sin(t * 3 + i)})`;
+        ctx.beginPath(); ctx.arc(dx, dy, 2.3, 0, Math.PI * 2); ctx.fill();
       }
     }
     ctx.restore();
 
-    // Subtle pulsing directional entry markers on active lanes before/during waves
+    // Pulsing directional entry arrows on active lanes
     const totalPaths = battle.layout.paths.length;
     const activeCount = battle.scenario.stageNum <= 2 ? Math.min(2, totalPaths) : totalPaths;
     for (let pi = 0; pi < activeCount; pi++) {
@@ -1872,12 +1890,12 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       const mx = Math.max(22, Math.min(938, p0[0] + (p1[0] - p0[0]) * 0.22));
       const my = Math.max(24, Math.min(516, p0[1] + (p1[1] - p0[1]) * 0.22));
       const ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
-      const pulse = 1 + Math.sin(t * 5 + pi) * 0.12;
+      const pulse = 1 + Math.sin(t * 5.5 + pi) * 0.14;
       ctx.save();
       ctx.translate(mx, my);
       ctx.rotate(ang);
       ctx.scale(pulse, pulse);
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.88)';
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.9)';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -1887,31 +1905,31 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     }
   }
 
-  // ---- SUBTLE INTERACTIVE OVERLAY ON THE HAND-PAINTED BUILD PADS ----
-  // Never hides the painted cobblestone/timber/moss/obsidian pads—only highlights on hover/selection!
+  // ---- SUBTLE INTERACTIVE OVERLAY ON PAINTED BUILD PADS ----
   function drawBuildPad(ctx, pad, factionId, isSelected, isHover, t) {
     ctx.save();
     ctx.translate(pad.x, pad.y);
 
-    // Very subtle interactive indicator so players immediately recognize clickable painted pads
-    const baseAlpha = isSelected ? 0.95 : isHover ? 0.82 : 0.34;
+    const idlePulse = 0.28 + 0.10 * Math.sin(t * 3.2 + pad.id);
+    const baseAlpha = isSelected ? 0.96 : isHover ? 0.85 : idlePulse;
     ctx.strokeStyle = isSelected ? '#fde047' : isHover ? '#fef08a' : (factionId === 'demons' ? '#fb923c' : '#fff8dc');
-    ctx.lineWidth = isSelected ? 3.2 : isHover ? 2.6 : 1.6;
+    ctx.lineWidth = isSelected ? 3.2 : isHover ? 2.6 : 1.7;
     ctx.globalAlpha = baseAlpha;
     const rx = isSelected ? 30 + Math.sin(t * 6) * 2 : 27;
     const ry = isSelected ? 18 + Math.sin(t * 6) * 1.2 : 16;
     ctx.beginPath();
     ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
     if (isSelected || isHover) {
-      ctx.fillStyle = isSelected ? 'rgba(253, 224, 71, 0.22)' : 'rgba(255, 248, 220, 0.14)';
+      ctx.fillStyle = isSelected ? 'rgba(253, 224, 71, 0.22)' : 'rgba(255, 248, 220, 0.15)';
       ctx.fill();
       ctx.setLineDash([7, 4]);
     }
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Crisp "+" glyph when hovered, selected, or gently pulsing on idle
-    ctx.globalAlpha = isSelected || isHover ? 1 : 0.58;
+    const plusScale = isHover ? 1.15 + Math.sin(t * 7) * 0.08 : 1;
+    ctx.scale(plusScale, plusScale);
+    ctx.globalAlpha = isSelected || isHover ? 1 : 0.6;
     ctx.font = '900 16px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1924,15 +1942,70 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     ctx.restore();
   }
 
-  // ---- REAL SPRITE-BACKED TOWER RENDERER (With Lv.1-5 Crowns & Spec Auras!) ----
+  // ---- FULLY ANIMATED TOWER RENDERER (Idle Breathing, Orbiting Runes, Squash-Stretch Fire, Muzzle Flashes!) ----
   function drawTower(ctx, tower, isSelected, t) {
-    const recoil = tower.recoil || 0;
-    const sx = 1 + recoil * 0.14;
-    const sy = 1 - recoil * 0.12;
+    const arch = tower.archetype;
+    const fId = tower.faction;
     const lv = tower.level;
+    const recoil = tower.recoil || 0;
+    const popScale = tower.popAnim < 1 ? elasticPop(tower.popAnim) : 1;
 
-    ctx.save(); ctx.translate(tower.x, tower.y);
+    // Continuous living idle breathing + archetype-specific attack motion!
+    const breath = Math.sin(t * 3.1 + tower.id * 1.7);
+    let sx = 1 + breath * 0.022;
+    let sy = 1 - breath * 0.026;
+    let offX = 0;
+    let offY = 0;
+    let rot = 0;
 
+    if (arch === 'archer') {
+      // Crisp directional kickback & aim lean!
+      const aim = tower.aimAngle || 0;
+      const aimDir = Math.cos(aim);
+      rot = aimDir * 0.055 * (tower.activeAnim || 0);
+      if (recoil > 0) {
+        const kick = Math.sin(recoil * Math.PI);
+        offX = -Math.cos(aim) * kick * 4.5;
+        offY = -Math.sin(aim) * kick * 2.5;
+        sx += kick * 0.14;
+        sy -= kick * 0.12;
+      }
+    } else if (arch === 'bombard') {
+      // Dramatic catapult/mortar launch stretch -> heavy squash!
+      if (recoil > 0) {
+        if (recoil > 0.45) {
+          const p = (recoil - 0.45) / 0.55;
+          sx -= p * 0.17;
+          sy += p * 0.26;
+          offY = -p * 5;
+        } else {
+          const p = recoil / 0.45;
+          sx += p * 0.20;
+          sy -= p * 0.16;
+        }
+      }
+    } else if (arch === 'mage') {
+      // Levitation hover-bob + vertical surge on cast!
+      offY = Math.sin(t * 4.2 + tower.id) * 2.2 - recoil * 6.5;
+      if (recoil > 0) {
+        sx -= recoil * 0.10;
+        sy += recoil * 0.16;
+      }
+    } else {
+      // Defence: sturdy rhythmic guard pulse + bash jolt
+      if (recoil > 0) {
+        sx += recoil * 0.16;
+        sy -= recoil * 0.12;
+      }
+    }
+
+    sx *= popScale;
+    sy *= popScale;
+
+    ctx.save();
+    ctx.translate(tower.x, tower.y);
+
+    // Selection range ring
     if (isSelected) {
       ctx.save();
       ctx.beginPath(); ctx.arc(0, 0, tower.getRange(), 0, Math.PI * 2);
@@ -1941,48 +2014,166 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       ctx.restore();
     }
 
+    // Animated Support Aura Pulse
     if (tower.specId === 'aegis_ward' || tower.specId === 'oathbound_banner' || tower.specId === 'canopy_bloom' || tower.specId === 'totem_wrath') {
       ctx.save();
+      const auraR = tower.specId === 'totem_wrath' ? tower.getRange() : 135;
       ctx.beginPath();
-      ctx.arc(0, 0, tower.specId === 'totem_wrath' ? tower.getRange() : 135, 0, Math.PI * 2);
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
       ctx.strokeStyle = tower.specId === 'totem_wrath' ? 'rgba(249,115,22,0.52)' : 'rgba(96,165,250,0.48)';
-      ctx.lineWidth = 2.4; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.lineWidth = 2.4;
+      ctx.lineDashOffset = -t * 24;
+      ctx.setLineDash([7, 7]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Expanding subtle pulse wave
+      const waveP = (t * 0.65 + tower.id * 0.2) % 1;
+      ctx.globalAlpha = (1 - waveP) * 0.25;
+      ctx.beginPath(); ctx.arc(0, 0, auraR * waveP, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
+    // Rotating Lv. 4 / Lv. 5 Mastery Ground Rune Ring!
     if (lv >= 4) {
       ctx.save();
-      ctx.beginPath(); ctx.ellipse(0, 7, 33 + Math.sin(t * 5) * 2, 17, 0, 0, Math.PI * 2);
+      ctx.scale(1, 0.52);
+      ctx.rotate(t * (lv === 5 ? 1.5 : 0.9));
+      ctx.beginPath();
+      ctx.arc(0, 14, 34 + Math.sin(t * 5) * 1.5, 0, Math.PI * 2);
       ctx.strokeStyle = lv === 5 ? '#fde047' : '#c084fc';
-      ctx.lineWidth = lv === 5 ? 3.4 : 2.5;
+      ctx.lineWidth = lv === 5 ? 4 : 2.8;
+      ctx.setLineDash(lv === 5 ? [10, 6] : [8, 8]);
       ctx.stroke();
+      ctx.setLineDash([]);
       ctx.restore();
     }
 
-    // Grounded contact shadow onto the painted pad
+    // Grounded contact shadow
     ctx.fillStyle = 'rgba(0,0,0,0.34)';
-    ctx.beginPath(); ctx.ellipse(0, 10, 30, 13, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 10, 30 * popScale, 13 * popScale, 0, 0, Math.PI * 2); ctx.fill();
 
+    // Back-layer orbiting arcane motes for Mage towers (depth illusion!)
+    const mageCol = fId === 'humans' ? '#38bdf8' : fId === 'orcs' ? '#a3e635' : fId === 'elves' ? '#4ade80' : '#c084fc';
+    if (arch === 'mage') {
+      for (let i = 0; i < 3; i++) {
+        const ang = t * 2.8 + tower.id + i * ((Math.PI * 2) / 3);
+        if (Math.sin(ang) < 0) {
+          const ox = Math.cos(ang) * 29;
+          const oy = -26 + Math.sin(ang) * 9 + Math.sin(t * 5 + i) * 2;
+          ctx.fillStyle = mageCol;
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath(); ctx.arc(ox, oy, 3.6, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    // Draw the REAL hand-drawn tower sprite with elastic squash-and-stretch + lean!
     const img = SPRITES.images.towers;
     if (img && img.complete && img.naturalWidth > 0) {
-      const col = ARCHETYPE_LABELS[tower.archetype].col;
-      const row = FACTION_ROW[tower.faction];
+      const col = ARCHETYPE_LABELS[arch].col;
+      const row = FACTION_ROW[fId];
       const cell = 128;
       const drawW = 78 + (lv - 1) * 3.0;
       const drawH = drawW;
       ctx.save();
+      ctx.translate(offX, offY + 14);
+      ctx.rotate(rot);
       ctx.scale(sx, sy);
-      ctx.drawImage(img, col * cell, row * cell, cell, cell, -drawW / 2, -drawH + 19, drawW, drawH);
+      ctx.drawImage(img, col * cell, row * cell, cell, cell, -drawW / 2, -drawH + 5, drawW, drawH);
       ctx.restore();
     } else {
       drawInkCircle(ctx, 0, -8, 20, tower.def.color, 2.6);
     }
 
-    if (tower.buffedUntil > t) {
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(0, -14, 29, 0, Math.PI * 2); ctx.stroke();
+    // Front-layer live animated VFX on each tower archetype!
+    if (arch === 'mage') {
+      // Front orbiting arcane motes
+      for (let i = 0; i < 3; i++) {
+        const ang = t * 2.8 + tower.id + i * ((Math.PI * 2) / 3);
+        if (Math.sin(ang) >= 0) {
+          const ox = Math.cos(ang) * 29;
+          const oy = -26 + Math.sin(ang) * 9 + Math.sin(t * 5 + i) * 2;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(ox, oy, 4.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = mageCol;
+          ctx.beginPath(); ctx.arc(ox, oy, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // Expanding spell-cast halo on fire!
+      if (recoil > 0.15) {
+        const rP = 1 - recoil;
+        ctx.save();
+        ctx.strokeStyle = mageCol;
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = recoil;
+        ctx.beginPath(); ctx.arc(0, -32, 10 + rP * 28, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    } else if (arch === 'bombard') {
+      // Rising ambient smoke / solar corona shimmer
+      if (fId === 'elves') {
+        const pulse = 1 + Math.sin(t * 6 + tower.id) * 0.22;
+        ctx.save();
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.28)';
+        ctx.beginPath(); ctx.arc(0, -36, 13 * pulse, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (fId === 'demons') {
+        const sY = -36 - ((t * 22 + tower.id * 7) % 18);
+        ctx.save();
+        ctx.fillStyle = `rgba(251, 146, 60, ${0.65 - ((-36 - sY) / 22)})`;
+        ctx.beginPath(); ctx.arc(Math.sin(t * 5 + tower.id) * 5, sY, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      // Launch puff ring when firing!
+      if (recoil > 0.35) {
+        ctx.save();
+        ctx.strokeStyle = fId === 'elves' ? '#fde047' : '#fed7aa';
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = (recoil - 0.35) * 1.4;
+        ctx.beginPath(); ctx.arc(0, -28, 12 + (1 - recoil) * 32, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    } else if (arch === 'archer' && recoil > 0.35) {
+      // Crisp cartoon muzzle starburst flash along aim vector!
+      const aim = tower.aimAngle || 0;
+      const fx = Math.cos(aim) * 24;
+      const fy = -24 + Math.sin(aim) * 18;
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(aim);
+      ctx.fillStyle = fId === 'demons' ? '#fb923c' : fId === 'elves' ? '#bae6fd' : '#fef08a';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.6;
+      const r = 10 * recoil;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const rad = i % 2 === 0 ? r : r * 0.4;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
     }
 
+    // Rising golden sparkles on Lv. 5 Master towers!
+    if (lv === 5) {
+      for (let i = 0; i < 3; i++) {
+        const phase = (t * 0.9 + i * 0.33 + tower.id * 0.17) % 1;
+        const px = Math.sin(phase * 6 + i * 2) * 24;
+        const py = 4 - phase * 58;
+        ctx.fillStyle = `rgba(254, 240, 138, ${Math.sin(phase * Math.PI) * 0.9})`;
+        ctx.beginPath(); ctx.arc(px, py, 2.4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    if (tower.buffedUntil > t) {
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, -14, 29 + Math.sin(t * 7) * 1.5, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Lv. 1-5 Rank Pill below tower
     const badgeLabel = lv === 5 ? '👑 LV.5' : lv === 4 ? '★★★★' : '★'.repeat(lv);
     const pillW = lv >= 4 ? 46 : 36;
     ctx.fillStyle = INK;
@@ -1992,23 +2183,27 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     ctx.fillText(badgeLabel, 0, 18);
 
     if (tower.specIcon) {
-      drawInkCircle(ctx, 23, -36, 12, lv === 5 ? '#fef08a' : '#fff8e8', 2.2);
+      const iconBob = Math.sin(t * 4 + tower.id) * 1.5;
+      drawInkCircle(ctx, 23, -36 + iconBob, 12, lv === 5 ? '#fef08a' : '#fff8e8', 2.2);
       ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(tower.specIcon, 23, -35.5);
+      ctx.fillText(tower.specIcon, 23, -35.5 + iconBob);
     }
 
     ctx.restore();
   }
 
-  // ---- BARRICADE / SPIRIT WOLF ON ROAD ----
+  // ---- ANIMATED ROAD BARRICADE / SPIRIT WOLF ----
   function drawBarricade(ctx, bar, t) {
     ctx.save();
     if (bar.tower) {
-      ctx.strokeStyle = 'rgba(255,220,120,0.45)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(255,220,120,0.42)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(bar.tower.x, bar.tower.y); ctx.lineTo(bar.x, bar.y); ctx.stroke();
       ctx.setLineDash([]);
     }
-    ctx.translate(bar.x, bar.y);
+    const shakeX = bar.hitShake > 0 ? Math.sin(t * 65) * 3.5 * bar.hitShake : 0;
+    const lungeX = bar.lunge > 0 ? Math.cos(bar.lungeAng || 0) * Math.sin(bar.lunge * Math.PI) * 9 : 0;
+    const lungeY = bar.lunge > 0 ? Math.sin(bar.lungeAng || 0) * Math.sin(bar.lunge * Math.PI) * 6 : 0;
+    ctx.translate(bar.x + shakeX + lungeX, bar.y + lungeY);
 
     if (bar.dead) {
       const pct = 1 - bar.respawnTimer / 7.5;
@@ -2019,21 +2214,38 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       return;
     }
 
+    const breath = 1 + Math.sin(t * 4.5 + bar.id) * 0.04;
     if (bar.isWolf) {
-      const bob = Math.sin(t * 8) * 2.5;
+      const bob = Math.abs(Math.sin(t * 9 + bar.id)) * -3.5;
+      ctx.save();
+      ctx.scale(breath, 2 - breath);
       drawInkCircle(ctx, 0, bob, 15, '#84cc16', 2.4);
       ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('🐺', 0, bob + 1);
+      ctx.restore();
     } else {
       const col = bar.faction === 'humans' ? '#2d66b8' : bar.faction === 'orcs' ? '#b45309' : bar.faction === 'elves' ? '#16a34a' : '#b91c1c';
+      ctx.save();
+      ctx.scale(breath, 2 - breath);
       drawInkRoundRect(ctx, -18, -12, 36, 24, 7, col, 2.6);
       ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(bar.faction === 'humans' ? '🛡️' : bar.faction === 'orcs' ? '🐗' : bar.faction === 'elves' ? '🌳' : '👹', 0, 0.5);
+      ctx.restore();
+    }
+
+    // Animated spec flourish on barricade (Meat-Grinder spinning sparks / Dread Aura pulse)
+    if (bar.tower && bar.tower.specId === 'meat_grinder') {
+      ctx.save();
+      ctx.rotate(t * 9);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 21, 0, 1.3); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 21, Math.PI, Math.PI + 1.3); ctx.stroke();
+      ctx.restore();
     }
 
     if (bar.shield > 0) {
       ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 21 + Math.sin(t * 6) * 1.2, 0, Math.PI * 2); ctx.stroke();
     }
 
     const pct = Math.max(0, bar.hp / bar.maxHp);
@@ -2042,55 +2254,131 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     ctx.restore();
   }
 
-  // ---- REAL SPRITE-BACKED ENEMY & BOSS RENDERER ----
+  // ---- FULLY ANIMATED ENEMY & BOSS SPRITE RENDERER ----
   function drawEnemy(ctx, e, t) {
     ctx.save();
-    const walkPhase = t * (e.speed * 0.17) + e.id;
-    const bob = e.flying
-      ? Math.sin(t * 7.5 + e.id) * 5 - 12
-      : -Math.abs(Math.sin(walkPhase)) * 4.5;
-    const tilt = e.flying ? 0 : Math.sin(walkPhase) * 0.065;
+    const isCavalry = (e.typeKey === 'h_scout' || e.typeKey === 'o_warg' || e.typeKey === 'o_boar' || e.typeKey === 'e_stag' || e.typeKey === 'd_hellhound');
+    const isSiege = (e.typeKey === 'h_ram' || e.typeKey === 'o_catapult' || e.typeKey === 'd_behemoth');
+    const popScale = e.spawnAnim < 1 ? elasticPop(e.spawnAnim) : 1;
+
+    // Distinct cartoon locomotion cycles!
+    const pace = isCavalry ? 0.22 : isSiege ? 0.14 : 0.19;
+    const walkPhase = t * Math.max(4, e.speed * pace) + e.id * 1.3;
+    const sinW = Math.sin(walkPhase);
+    const stepBounce = Math.abs(sinW);
+
+    let bob = 0;
+    let tilt = 0;
+    let sx = 1;
+    let sy = 1;
+
+    if (e.stunTimer > 0 || e.rootTimer > 0) {
+      // Stunned / Rooted wobble
+      tilt = Math.sin(t * 18 + e.id) * 0.11;
+      sx = 1.04; sy = 0.96;
+    } else if (e.flying) {
+      // Wing-flap hover figure-8!
+      const flap = Math.sin(t * 15 + e.id);
+      bob = -13 + Math.sin(t * 6.5 + e.id) * 5.5;
+      sx = 1 + flap * 0.085;
+      sy = 1 - flap * 0.075;
+      tilt = Math.cos(t * 4 + e.id) * 0.07;
+    } else if (isCavalry) {
+      // Energetic bounding gallop!
+      bob = -stepBounce * 8.5;
+      tilt = sinW * 0.12 + 0.05;
+      sx = 1 + (0.5 - stepBounce) * 0.14;
+      sy = 1 - (0.5 - stepBounce) * 0.14;
+    } else if (isSiege) {
+      // Heavy chugging engine rumble!
+      bob = -Math.abs(Math.sin(walkPhase * 2)) * 2.2;
+      tilt = Math.sin(walkPhase) * 0.035;
+      sx = 1 + Math.sin(walkPhase * 2) * 0.04;
+      sy = 1 - Math.sin(walkPhase * 2) * 0.04;
+    } else {
+      // Classic bouncy cartoon march with squash-and-stretch footfalls!
+      bob = -stepBounce * 6.0;
+      tilt = sinW * 0.095;
+      sx = 1 + (0.45 - stepBounce) * 0.14;
+      sy = 1 - (0.45 - stepBounce) * 0.14;
+    }
+
+    // Melee Attack Lunge & Hit Recoil Squash!
+    let lungeX = 0, lungeY = 0;
+    if (e.lunge > 0) {
+      const lp = Math.sin(e.lunge * Math.PI);
+      lungeX = Math.cos(e.lungeAng || 0) * lp * 11;
+      lungeY = Math.sin(e.lungeAng || 0) * lp * 7;
+      sx += lp * 0.15;
+      sy -= lp * 0.10;
+    }
+    if (e.hitFlash > 0) {
+      sx *= 1.16;
+      sy *= 0.86;
+    }
+    if (e.enraged) {
+      lungeX += Math.sin(t * 42 + e.id) * 1.4;
+    }
+
     const drawSz = (e.size || 48) * (e.scale || 1);
+    ctx.translate(e.x + lungeX, e.y + lungeY);
 
-    ctx.translate(e.x, e.y);
+    // Boss Lord Malakor blazing charge afterimage trail!
+    if (e.bossId === 'malakor' && e.charging) {
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.ellipse(-e.facing * 20, -18, 26, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
 
-    // Soft contact shadow
+    // Ground shadow (scales subtly with jump height!)
+    const shScale = Math.max(0.55, 1 + bob * 0.025) * popScale;
     ctx.fillStyle = 'rgba(0,0,0,0.36)';
     ctx.beginPath();
-    ctx.ellipse(0, 4, drawSz * 0.34, drawSz * 0.14, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 4, drawSz * 0.34 * shScale, drawSz * 0.14 * shScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Boss special animated ground rings
     if (e.boss) {
       const auraCol = e.bossId === 'malakor' ? (e.armorCracked > 0 ? '#fde047' : '#3b82f6')
-        : e.bossId === 'grommash' ? '#f97316'
+        : e.bossId === 'grommash' ? (e.feasting > 0 ? '#84cc16' : '#f97316')
         : e.bossId === 'sylvara' ? (e.invuln ? '#4ade80' : '#15803d')
         : (e.phase === 0 ? '#fb923c' : e.phase === 1 ? '#a855f7' : '#ef4444');
+      ctx.save();
+      ctx.scale(1, 0.48);
+      ctx.rotate(t * (e.bossId === 'azaroth' ? 2.2 : 1.1));
       ctx.beginPath();
-      ctx.ellipse(0, 2, drawSz * 0.48 + Math.sin(t * 6) * 3, drawSz * 0.22, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = auraCol; ctx.lineWidth = 3.8; ctx.stroke();
+      ctx.arc(0, 4, drawSz * 0.50 + Math.sin(t * 6) * 3, 0, Math.PI * 2);
+      ctx.strokeStyle = auraCol; ctx.lineWidth = 4.2;
+      ctx.setLineDash([14, 8]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
     }
 
     if (e.healAura) {
-      ctx.beginPath(); ctx.ellipse(0, 2, 26, 12, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(74, 222, 128, 0.72)'; ctx.lineWidth = 2; ctx.stroke();
+      const hR = 22 + Math.sin(t * 5 + e.id) * 4;
+      ctx.beginPath(); ctx.ellipse(0, 2, hR, hR * 0.45, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.75)'; ctx.lineWidth = 2.2; ctx.stroke();
     } else if (e.hasteAura) {
-      ctx.beginPath(); ctx.ellipse(0, 2, 26, 12, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(251, 146, 60, 0.75)'; ctx.lineWidth = 2; ctx.stroke();
+      const hR = 22 + Math.sin(t * 7 + e.id) * 4;
+      ctx.beginPath(); ctx.ellipse(0, 2, hR, hR * 0.45, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.78)'; ctx.lineWidth = 2.2; ctx.stroke();
     } else if (e.enraged) {
-      ctx.beginPath(); ctx.ellipse(0, 2, 24, 11, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 2, 24 + Math.sin(t * 14) * 2, 11, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.9)'; ctx.lineWidth = 2.6; ctx.stroke();
     }
 
+    // Draw REAL enemy sprite anchored at feet so squash-and-stretch plants on the ground!
     const img = SPRITES.images[e.sheet];
     ctx.save();
-    ctx.translate(0, bob);
+    ctx.translate(0, bob + 6);
     ctx.rotate(tilt);
-    if (e.facing < 0) ctx.scale(-1, 1);
+    ctx.scale((e.facing < 0 ? -1 : 1) * sx * popScale, sy * popScale);
 
     if (img && img.complete && img.naturalWidth > 0) {
       const cell = 128;
-      if (e.hitFlash > 0) ctx.filter = 'brightness(1.75)';
-      ctx.drawImage(img, e.col * cell, e.row * cell, cell, cell, -drawSz / 2, -drawSz + 8, drawSz, drawSz);
+      if (e.hitFlash > 0) ctx.filter = 'brightness(1.85)';
+      ctx.drawImage(img, e.col * cell, e.row * cell, cell, cell, -drawSz / 2, -drawSz + 2, drawSz, drawSz);
       ctx.filter = 'none';
     } else {
       drawInkCircle(ctx, 0, -14, 14, '#ef4444', 2.4);
@@ -2100,15 +2388,22 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     const topY = -drawSz + bob + 2;
     if (e.invuln) {
       ctx.strokeStyle = '#86efac'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, topY + drawSz * 0.45, drawSz * 0.46, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, topY + drawSz * 0.45, drawSz * 0.46 + Math.sin(t * 7) * 2, 0, Math.PI * 2); ctx.stroke();
     }
     if (e.spotterTimer > 0) {
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.arc(0, topY + drawSz * 0.45, drawSz * 0.36, 0, Math.PI * 2); ctx.stroke();
     }
 
+    // Orbiting stun stars or status icons
+    if (e.stunTimer > 0) {
+      for (let s = 0; s < 3; s++) {
+        const sa = t * 6 + s * 2.1;
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(Math.cos(sa) * 14, topY - 12 + Math.sin(sa) * 4, 2.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
     let statusStr = '';
-    if (e.stunTimer > 0) statusStr += '💫';
     if (e.rootTimer > 0) statusStr += '🌿';
     if (e.hexTimer > 0) statusStr += '🐸';
     if (e.doomCurse) statusStr += '💀';
@@ -2116,7 +2411,7 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     if (e.armorCracked > 0) statusStr += '💥';
     if (statusStr) {
       ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(statusStr, 0, topY - 10);
+      ctx.fillText(statusStr, 0, topY - 11);
     }
 
     const bw = e.boss ? 58 : Math.max(26, drawSz * 0.62);
@@ -2125,6 +2420,98 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     ctx.fillStyle = e.boss ? '#f97316' : (pct > 0.5 ? '#22c55e' : pct > 0.25 ? '#facc15' : '#ef4444');
     ctx.fillRect(-bw / 2, topY - 2, bw * pct, 4.5);
 
+    ctx.restore();
+  }
+
+  // ---- CARTOON DEATH TUMBLE + SMOKE POOF ANIMATIONS ----
+  function drawDeathAnims(ctx, deathAnims) {
+    for (const d of deathAnims) {
+      const p = 1 - d.life / d.maxLife; // 0 -> 1
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.globalAlpha = Math.max(0, 1 - p * 1.1);
+      const img = SPRITES.images[d.sheet];
+      if (img && img.complete && img.naturalWidth > 0 && p < 0.72) {
+        ctx.save();
+        ctx.rotate(d.rot);
+        const sc = 1 - p * 0.45;
+        ctx.scale((d.facing < 0 ? -1 : 1) * sc, sc);
+        ctx.filter = 'brightness(1.4)';
+        ctx.drawImage(img, d.col * 128, d.row * 128, 128, 128, -d.size / 2, -d.size / 2, d.size, d.size);
+        ctx.filter = 'none';
+        ctx.restore();
+      }
+      // Cartoon poof cloud expanding at end
+      if (p > 0.25) {
+        const puffR = (p - 0.25) * 32;
+        ctx.fillStyle = '#fff8e8';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.8;
+        ctx.globalAlpha = Math.max(0, (1 - p) * 0.9);
+        ctx.beginPath(); ctx.arc(0, 0, puffR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // ---- CARTOON MELEE SLASH CRESCENTS ----
+  function drawSlashes(ctx, slashes) {
+    for (const s of slashes) {
+      const p = s.life / s.maxLife;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.ang);
+      ctx.globalAlpha = Math.min(1, p * 1.5);
+      ctx.strokeStyle = s.color || '#fffbeb';
+      ctx.lineWidth = 4.5 * p;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, -0.9, 0.9);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ---- EXAGGERATED CARTOON PROJECTILES WITH TRAILS & LANDING SHADOWS ----
+  function drawProjectile(ctx, p, t) {
+    ctx.save();
+    if (p.isArc) {
+      // Ground shadow under arching shell
+      const gx = p.sx + (p.tx - p.sx) * p.progress;
+      const gy = p.sy + (p.ty - p.sy) * p.progress;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(gx, gy + 4, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+      // Fiery / smoky trail dots behind arc shell
+      const prevP = Math.max(0, p.progress - 0.09);
+      const px1 = p.sx + (p.tx - p.sx) * prevP;
+      const py1 = p.sy + (p.ty - p.sy) * prevP - Math.sin(prevP * Math.PI) * 74;
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 5;
+      ctx.globalAlpha = 0.45;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(px1, py1); ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.globalAlpha = 1;
+      // Spinning cartoon boulder/bomb/orb
+      ctx.translate(p.x, p.y);
+      ctx.rotate(t * 14);
+      const rad = p.spec === 'megaton_keg' ? 11.5 : 8;
+      drawInkCircle(ctx, 0, 0, rad, p.color, 2.3);
+      ctx.fillStyle = '#fff8dc';
+      ctx.beginPath(); ctx.arc(-2.5, -2.5, rad * 0.32, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Motion streak tail behind fast bolts/arrows/orbs
+      const ang = Math.atan2(p.ty - p.sy, p.tx - p.sx);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(ang);
+      ctx.strokeStyle = p.color;
+      ctx.globalAlpha = 0.52;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-4, 0); ctx.stroke();
+      ctx.globalAlpha = 1;
+      drawInkRoundRect(ctx, -9, -3.2, 18, 6.4, 3, p.color, 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(3, -1.4, 4, 2.8);
+    }
     ctx.restore();
   }
 
@@ -2246,6 +2633,8 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       zones: [],
       beams: [],
       particles: [],
+      deathAnims: [],
+      slashes: [],
       texts: [],
       gold: sc.gold,
       lives: 20,
@@ -2348,7 +2737,9 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       rayTargetId: null,
       rayRamp: 0,
       aimAngle: 0,
-      recoil: 0.85,
+      recoil: 0.9,
+      popAnim: 0,
+      activeAnim: 0,
       buffedUntil: 0,
       hasteBonus: 0,
       dmgBonus: 0,
@@ -2418,7 +2809,10 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       respawnTimer: 0,
       devourCd: 3.0,
       specialCd: 2.2,
-      atkCd: 0
+      atkCd: 0,
+      lunge: 0,
+      lungeAng: 0,
+      hitShake: 0,
     };
     tower.barricade = bar;
     battle.barricades.push(bar);
@@ -2442,6 +2836,7 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       tower.totalSpent += tower.def.upg2;
       tower.level = 2;
       tower.recoil = 0.9;
+      tower.popAnim = 0;
       refreshTowerBarricade(tower);
       SFX.play('upgrade');
       addParticles(tower.x, tower.y, '#60a5fa', 14, 90);
@@ -2452,6 +2847,7 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       tower.totalSpent += tower.def.upg3;
       tower.level = 3;
       tower.recoil = 1.0;
+      tower.popAnim = 0;
       refreshTowerBarricade(tower);
       SFX.play('upgrade');
       addParticles(tower.x, tower.y, '#c084fc', 18, 105);
@@ -2465,6 +2861,7 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       tower.totalSpent += tower.def.upg4;
       tower.level = 4;
       tower.recoil = 1.0;
+      tower.popAnim = 0;
       refreshTowerBarricade(tower);
       SFX.play('powerup');
       addParticles(tower.x, tower.y, '#e879f9', 22, 120);
@@ -2475,6 +2872,7 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       tower.totalSpent += tower.def.upg5;
       tower.level = 5;
       tower.recoil = 1.1;
+      tower.popAnim = 0;
       refreshTowerBarricade(tower);
       SFX.play('win');
       addParticles(tower.x, tower.y, '#fde047', 28, 140);
@@ -2488,6 +2886,7 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     tower.specId = spec.id;
     tower.specName = spec.name;
     tower.specIcon = spec.icon;
+    tower.popAnim = 0;
     tower.recoil = 1.0;
     refreshTowerBarricade(tower);
     if (spec.id === 'spirit_wolf' && !tower.barricade) {
@@ -2623,6 +3022,10 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       dmg: def.dmg,
       regen: def.regen || 0,
       hitFlash: 0,
+      spawnAnim: 0,
+      lunge: 0,
+      lungeAng: 0,
+      stepDustCd: 0.22 + Math.random() * 0.25,
       // Statuses
       slowTimer: 0, slowFactor: 1,
       stunTimer: 0, rootTimer: 0,
@@ -2745,6 +3148,21 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     battle.gold += coins;
     addFloatText(enemy.x, enemy.y - 12, `+${coins}g`, '#ffd25a', 12);
     addParticles(enemy.x, enemy.y - 14, enemy.boss ? '#fde047' : '#fb923c', enemy.boss ? 30 : 9, enemy.boss ? 150 : 80);
+    battle.deathAnims.push({
+      x: enemy.x,
+      y: enemy.y - enemy.size * 0.38,
+      vx: (Math.random() - 0.5) * 65 - enemy.facing * 26,
+      vy: -78 - Math.random() * 35,
+      rot: 0,
+      vrot: (Math.random() > 0.5 ? 1 : -1) * (5.5 + Math.random() * 4),
+      sheet: enemy.sheet,
+      col: enemy.col,
+      row: enemy.row,
+      size: enemy.size * (enemy.scale || 1),
+      facing: enemy.facing,
+      life: 0.44,
+      maxLife: 0.44
+    });
 
     // Brimstone Lobber explodes on death damaging nearby barricades!
     if (enemy.deathBoom) {
@@ -2820,7 +3238,8 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
     const tier = getTowerSpecTier(tower);
     const spMult = getTowerSpecPowerMult(tower);
     tower.aimAngle = Math.atan2(target.y - tower.y, target.x - tower.x);
-    tower.recoil = 0.78;
+    tower.recoil = 1.0;
+    tower.activeAnim = 1.0;
     tower.castCount++;
 
     // Void Channeler: Oblivion Ray (ramps up to 3.0x / 3.8x / 4.8x at Lv.3/4/5!)
@@ -3512,7 +3931,9 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
 
     for (const t of battle.towers) {
       t.hasteBonus = 0; t.dmgBonus = 0;
-      if (t.recoil > 0) t.recoil = Math.max(0, t.recoil - dt * 3.8);
+      if (t.popAnim < 1) t.popAnim = Math.min(1, t.popAnim + dt * 2.6);
+      if (t.recoil > 0) t.recoil = Math.max(0, t.recoil - dt * 3.1);
+      if (t.activeAnim > 0) t.activeAnim = Math.max(0, t.activeAnim - dt * 1.4);
       if (t.frenzyTimer > 0) { t.frenzyTimer -= dt; if (t.frenzyTimer <= 0) t.frenzyStacks = 0; }
     }
 
@@ -3633,11 +4054,18 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
         }
       }
 
+      if (b.lunge > 0) b.lunge = Math.max(0, b.lunge - dt * 4.5);
+      if (b.hitShake > 0) b.hitShake = Math.max(0, b.hitShake - dt * 5.0);
+
       b.atkCd -= dt;
       if (b.atkCd <= 0) {
         const foe = battle.enemies.find(e => e.hp > 0 && !e.flying && Math.hypot(e.x - b.x, e.y - b.y) <= 46);
         if (foe) {
           b.atkCd = t ? t.getRate() : 1.0;
+          const ang = Math.atan2(foe.y - b.y, foe.x - b.x);
+          b.lunge = 1.0; b.lungeAng = ang;
+          if (t) t.recoil = 0.7;
+          battle.slashes.push({ x: (b.x + foe.x) * 0.5, y: (b.y + foe.y) * 0.5 - 8, ang, color: '#fef08a', life: 0.18, maxLife: 0.18 });
           dealDamage(foe, t ? t.getDamage() : 20, 'phys', { sourceTower: t });
           if (spec === 'charge_spikes' && !foe.boss && !foe.knockImmune) foe.dist = Math.max(0, foe.dist - (22 + tier * 10));
           if (spec === 'hell_spikes') { foe.burnTimer = Math.max(foe.burnTimer, 3.5); foe.burnDps = Math.max(foe.burnDps, 16 * tier); }
@@ -3697,6 +4125,8 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       if (e.hp <= 0) { battle.enemies.splice(i, 1); continue; }
 
       if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.spawnAnim < 1) e.spawnAnim = Math.min(1, e.spawnAnim + dt * 3.0);
+      if (e.lunge > 0) e.lunge = Math.max(0, e.lunge - dt * 4.5);
       if (e.slowTimer > 0) { e.slowTimer -= dt; if (e.slowTimer <= 0) e.slowFactor = 1; }
       if (e.stunTimer > 0) e.stunTimer -= dt;
       if (e.rootTimer > 0) e.rootTimer -= dt;
@@ -3789,6 +4219,10 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
           e.atkCd -= dt;
           if (e.atkCd <= 0) {
             e.atkCd = (blocker.tower && blocker.tower.specId === 'dread_aura') ? 1.4 : 0.95;
+            const ang = Math.atan2(blocker.y - e.y, blocker.x - e.x);
+            e.lunge = 1.0; e.lungeAng = ang;
+            blocker.hitShake = 1.0;
+            battle.slashes.push({ x: (e.x + blocker.x) * 0.5, y: (e.y + blocker.y) * 0.5 - 8, ang, color: '#fca5a5', life: 0.18, maxLife: 0.18 });
             let hitDmg = e.dmg;
             if (blocker.shield > 0) {
               const absorb = Math.min(blocker.shield, hitDmg);
@@ -3813,6 +4247,20 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       } else if (e.stunTimer <= 0 && e.rootTimer <= 0 && e.feasting <= 0) {
         const mult = (e.charging ? 2.8 : 1) * e.slowFactor * (e.hastedTimer > 0 ? 1.30 : 1);
         e.dist += e.speed * mult * dt;
+        // Subtle road footstep dust puffs / flyer sparkles!
+        e.stepDustCd -= dt;
+        if (e.stepDustCd <= 0 && battle.particles.length < 180) {
+          e.stepDustCd = e.flying ? 0.24 : (e.speed > 70 ? 0.18 : 0.34);
+          battle.particles.push({
+            x: e.x + (Math.random() - 0.5) * 8,
+            y: e.y + (e.flying ? -14 : 2),
+            vx: -e.facing * (10 + Math.random() * 14),
+            vy: -14 - Math.random() * 12,
+            r: e.flying ? 2.2 : 2.8,
+            color: e.flying ? (e.sheet === 'demons' ? '#fb923c' : '#a3e635') : 'rgba(232,216,184,0.75)',
+            life: 0.28, maxLife: 0.28
+          });
+        }
         const pLen = battle.pathLengths[e.pathIdx];
         if (e.dist >= pLen - 22) {
           const leak = e.boss ? 10 : 1;
@@ -3837,6 +4285,12 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
 
     battle.totems = battle.totems.filter(t => t.hp > 0);
     for (let i = battle.beams.length - 1; i >= 0; i--) { battle.beams[i].life -= dt; if (battle.beams[i].life <= 0) battle.beams.splice(i, 1); }
+    for (let i = battle.slashes.length - 1; i >= 0; i--) { battle.slashes[i].life -= dt; if (battle.slashes[i].life <= 0) battle.slashes.splice(i, 1); }
+    for (let i = battle.deathAnims.length - 1; i >= 0; i--) {
+      const d = battle.deathAnims[i];
+      d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 260 * dt; d.rot += d.vrot * dt; d.life -= dt;
+      if (d.life <= 0) battle.deathAnims.splice(i, 1);
+    }
     for (let i = battle.particles.length - 1; i >= 0; i--) {
       const p = battle.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.life -= dt;
       if (p.life <= 0) battle.particles.splice(i, 1);
@@ -3949,6 +4403,8 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       if (item.kind === 'tower') drawTower(ctx, item.obj, battle.selectedPadId === item.obj.pad.id, battle.time);
       else drawEnemy(ctx, item.obj, battle.time);
     }
+    drawDeathAnims(ctx, battle.deathAnims);
+    drawSlashes(ctx, battle.slashes);
 
     // 8. Beams
     for (const bm of battle.beams) {
@@ -3961,16 +4417,8 @@ window.CROWN_ATLAS = {"towers": "data:image/webp;base64,UklGRpg3AQBXRUJQVlA4WAoA
       ctx.restore();
     }
 
-    // 9. Projectiles
-    for (const p of battle.projectiles) {
-      ctx.save(); ctx.translate(p.x, p.y);
-      if (p.isArc) drawInkCircle(ctx, 0, 0, p.spec === 'megaton_keg' ? 11 : 7.5, p.color, 2.2);
-      else {
-        ctx.rotate(Math.atan2(p.ty - p.sy, p.tx - p.sx));
-        drawInkRoundRect(ctx, -8, -3, 16, 6, 3, p.color, 2);
-      }
-      ctx.restore();
-    }
+    // 9. Animated Projectiles with Trails & Landing Shadows
+    for (const p of battle.projectiles) drawProjectile(ctx, p, battle.time);
 
     // 10. Particles & Floating Callouts
     for (const pt of battle.particles) {
